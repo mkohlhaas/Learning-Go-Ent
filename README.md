@@ -264,3 +264,23 @@ This single builder defines both directions: `QueryFollowing()` and `QueryFollow
 - **Ent GitHub:** https://github.com/ent/ent
 - **Ent Examples:** https://github.com/ent/ent/tree/main/examples
 - **Schema Reference:** https://entgo.io/docs/schema/
+
+## Recommended Learning Path
+
+**Start with the website → Getting Started (Quick Introduction).**  
+It is a single-page, ~30-minute end-to-end tour that covers the big picture: define a schema → generate code → create and query entities → add edges (relations and inverse edges) → graph traversals → schema migration. This is the fastest way to understand *how* Ent works.
+
+**Then work through this directory.**  
+Read `README.md`, then go through `main.go` section by section. Run it, change a schema in `ent/schema/`, regenerate with `entc`, and re-run. This is where you go from "I saw the overview" to "I can build with Ent." This project covers more advanced topics than Getting Started, including soft deletes, privacy policies, hooks, and reflexive many-to-many.
+
+**Then (optional) the website → Tutorials → First Steps (Todo app).**  
+Good if you want a longer, step-by-step project after this directory.
+
+**Then use the website deep-dive docs** (Schema, Code Generation, Privacy, Hooks, Transactions, etc.)  
+as reference when you hit a specific topic while working through `main.go`.
+
+**Suggested order:**
+1. Getting Started (Quick Introduction) — core concepts, fast overview
+2. This directory — run `main.go`, tweak schemas, regenerate, re-run
+3. Tutorials → First Steps (Todo app) — longer hands-on project
+4. Deep-dive docs — reference as needed
