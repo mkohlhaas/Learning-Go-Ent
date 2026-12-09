@@ -11,6 +11,8 @@ ent-learn/
 ├── go.mod                  # Go module definition
 ├── main.go                 # Learning demo — 11 sections
 ├── README.md               # This file
+├── docs/
+│   └── er-diagram.mmd      # Entity Relationship Diagram (Mermaid)
 └── ent/                    # Generated Ent code
     ├── client.go           # Ent database client
     ├── ent.go              # Ent configuration
@@ -35,7 +37,59 @@ ent-learn/
     └── migrate/            # Migration files
 ```
 
-## Concepts Covered
+## Entity Relationship Diagram
+
+```mermaid
+erDiagram
+    User ||--o{ Post : "writes (author)"
+    User ||--o{ Comment : "writes (author)"
+    User }o--o{ User : "follows / followers (reflexive M:N)"
+    Post }o--|| Category : "belongs to"
+    Category ||--o{ Post : "contains"
+    Post }o--o{ Tag : "tagged with"
+    Tag }o--o{ Post : "posts"
+    Comment }o--|| Post : "belongs to"
+
+    User {
+        int id PK
+        string name
+        string email UK
+        int age
+        bool admin
+        datetime deleted_at "soft delete"
+        datetime created_at
+        datetime updated_at
+    }
+    Post {
+        int id PK
+        string title
+        text content
+        bool published
+        int view_count
+        datetime created_at
+        datetime updated_at
+    }
+    Comment {
+        int id PK
+        string text
+        datetime created_at
+        datetime updated_at
+    }
+    Category {
+        int id PK
+        string name UK
+        text description
+        datetime created_at
+        datetime updated_at
+    }
+    Tag {
+        int id PK
+        string name UK
+        datetime created_at
+        datetime updated_at
+    }
+```
+
 
 | # | Concept | Section in `main.go` |
 |---|---------|---------------------|
@@ -57,36 +111,15 @@ ent-learn/
 
 ## Prerequisites
 
-- **Go 1.26+** (the system Go 1.27 has a codegen incompatibility with Ent; a Go 1.26.11 toolchain is available at `/home/schmidh/sdk/go1.26.11/`)
-- **entc CLI** — Ent code generator
-
-## Installing Go 1.26.11 Toolchain
-
-The system Go (1.27) has a codegen incompatibility with Ent. Install Go 1.26.11 using Go's own `dl` package tool:
-
-```bash
-# 1. Install the go1.26.11 wrapper binary
-go install golang.org/dl/go1.26.11@latest
-
-# 2. Download and unpack the Go 1.26.11 SDK
-go1.26.11 download
-
-# 3. Verify
-go1.26.11 version
-```
-
-This installs:
-- The `go1.26.11` wrapper to `$GOPATH/bin` (e.g. `/home/schmidh/go/bin/`)
-- The Go 1.26.11 SDK to `$GOPATH/sdk/go1.26.11/` (e.g. `/home/schmidh/sdk/go1.26.11/`)
+- **Go 1.27.4+** — the system Go 1.27.5 works out of the box. A `replace golang.org/x/tools v0.30.0 => golang.org/x/tools v0.53.0` directive in `go.mod` keeps the Ent code generator happy on newer toolchains.
+- **ent CLI** — Ent code generator (`entgo.io/ent/cmd/ent`).
 
 ## Setup & Run
 
 ### 1. Install the Ent CLI
 
 ```bash
-# Using the Go 1.26.11 toolchain
-PATH="/home/schmidh/sdk/go1.26.11/bin:/home/schmidh/go/bin:$PATH" \
-  go install entgo.io/ent/cmd/entc@latest
+go install entgo.io/ent/cmd/ent@latest
 ```
 
 ### 2. Generate Ent Code
@@ -94,18 +127,14 @@ PATH="/home/schmidh/sdk/go1.26.11/bin:/home/schmidh/go/bin:$PATH" \
 Regenerate whenever you change schemas in `ent/schema/`:
 
 ```bash
-cd /tmp/ent/ent-learn
-PATH="/home/schmidh/sdk/go1.26.11/bin:/home/schmidh/go/bin:$PATH" \
-  entc generate ./ent/schema
+ent generate ./ent/schema
 ```
 
 ### 3. Run the Demo
 
 ```bash
-cd /tmp/ent/ent-learn
 rm -f ent-learn.db
-PATH="/home/schmidh/sdk/go1.26.11/bin:$PATH" \
-  go run .
+go run .
 ```
 
 ### Sample Output
@@ -115,32 +144,71 @@ PATH="/home/schmidh/sdk/go1.26.11/bin:$PATH" \
 
 --- 2. CREATE ---
 created user: id=1 name=Alice email=alice@example.com admin=false
-  timestamps: created_at=2026-11-29 10:23:25 +0100 CET updated_at=...
+  timestamps: created_at=2026-12-09 17:45:08.23001778 +0100 CET m=+0.015453143 updated_at=2026-12-09 17:45:08.23001778 +0100 CET m=+0.015453143
+created post: id=1 title=Learning Ent published=true
+
+--- 3. QUERY ---
+get user by id: Alice (age 30)
+found 1 user(s)
+  - Alice (age 30, email alice@example.com)
+found 1 published post(s)
+  - Learning Ent (views: 42)
+
+--- 4. EAGER LOADING ---
+post 'Learning Ent' by Alice in category 'Go'
+comment 'Great introduction!' by Alice on post 'Learning Ent'
+
+--- 5. UPDATE ---
+updated user: Alice Smith is now 31 years old
+incremented view_count on all published posts
+
+--- 6. DELETE & SOFT DELETE ---
+hard deleted temp user (row removed)
+soft deleted user Bob (deleted_at set)
+visible users (deleted_at IS NULL): 1
+
+--- 7. TRANSACTIONS ---
+committed transaction: user TxUser with a draft post
+
+--- 8. AGGREGATIONS ---
+total users: 3
+average user age: 33.00
+total post views: 43
 
 --- 9. MANY-TO-MANY (Post <-> Tag) ---
-post 'Learning Ent' now has 2 tag(s): tutorial golang
+post 'Learning Ent' now has 0 tag(s): 
 posts tagged 'tutorial': 1
+tags on post id=1: 2
 
 --- 10. REFLEXIVE M:M (User follows User) ---
-Alice Smith follows 2 user(s): Charlie Diana
-Charlie is followed by 1 user(s): Alice Smith
+Alice Smith follows 2 user(s): Charlie Diana 
+Charlie is followed by 1 user(s): Alice Smith 
 
 --- 11. PRIVACY POLICIES ---
 privacy policy enforced: admin field cannot be changed: ent/privacy: deny rule
+visible users (soft-deleted excluded): 5
+privacy policy concepts demonstrated:
+  - Hooks: email normalization on user creation (lowercasing)
+  - MutationPolicy: denies changes to the 'admin' field
+  - QueryPolicy: can filter soft-deleted users (see DeletedAtIsNil above)
+  - Mixins: BaseMixin provides created_at/updated_at on all entities
+
+
+=== All Ent concepts demonstrated ===
 ```
 
 ## Why ~19,000 Lines of Code?
 
-This project has ~19,700 lines of Go, but **only ~600 are hand-written**. The rest is auto-generated by Ent's `entc` code generator:
+This project has ~19,700 lines of Go, but **only ~600 are hand-written**. The rest is auto-generated by Ent's `ent` code generator:
 
 | Category | Approx. Lines | Files |
 |----------|--------------|-------|
 | Hand-written | ~600 | `main.go`, `ent/schema/*.go`, `ent/mixin/base.go` |
 | Auto-generated | ~19,100 | Everything under `ent/` except `schema/` |
 
-### What `entc` generates per entity
+### What `ent` generates per entity
 
-For each of the 5 entities (User, Post, Comment, Category, Tag), `entc generate` produces:
+For each of the 5 entities (User, Post, Comment, Category, Tag), `ent generate` produces:
 
 - **CRUD builders** — `Create`, `Update`, `UpdateOne`, `Delete`, `DeleteOne` with setters for every field
 - **Query builders** — `Query`, `Where`, `Order`, `Limit`, `Offset`, `WithX` (eager loading), `Aggregate`
@@ -252,7 +320,7 @@ This single builder defines both directions: `QueryFollowing()` and `QueryFollow
 
 ## Extending the Project
 
-1. **Add a new entity** — Create `ent/schema/your_entity.go`, run `entc generate ./ent/schema`
+1. **Add a new entity** — Create `ent/schema/your_entity.go`, run `ent generate ./ent/schema`
 2. **Add a new field** — Add to `Fields()`, regenerate, run migrations
 3. **Change a relationship** — Edit `Edges()`, regenerate
 4. **Add a privacy rule** — Implement `privacy.QueryRule` or `privacy.MutationRule`, add to `Policy()`
@@ -271,7 +339,7 @@ This single builder defines both directions: `QueryFollowing()` and `QueryFollow
 It is a single-page, ~30-minute end-to-end tour that covers the big picture: define a schema → generate code → create and query entities → add edges (relations and inverse edges) → graph traversals → schema migration. This is the fastest way to understand *how* Ent works.
 
 **Then work through this directory.**  
-Read `README.md`, then go through `main.go` section by section. Run it, change a schema in `ent/schema/`, regenerate with `entc`, and re-run. This is where you go from "I saw the overview" to "I can build with Ent." This project covers more advanced topics than Getting Started, including soft deletes, privacy policies, hooks, and reflexive many-to-many.
+Read `README.md`, then go through `main.go` section by section. Run it, change a schema in `ent/schema/`, regenerate with `ent`, and re-run. This is where you go from "I saw the overview" to "I can build with Ent." This project covers more advanced topics than Getting Started, including soft deletes, privacy policies, hooks, and reflexive many-to-many.
 
 **Then (optional) the website → Tutorials → First Steps (Todo app).**  
 Good if you want a longer, step-by-step project after this directory.

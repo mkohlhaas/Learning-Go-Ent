@@ -1,6 +1,6 @@
 module ent-learn
 
-go 1.26.0
+go 1.27.5
 
 require (
 	entgo.io/ent v0.14.7-0.20261014065818-8037bc89bcab
@@ -21,6 +21,8 @@ require (
 	github.com/zclconf/go-cty v1.14.4 // indirect
 	github.com/zclconf/go-cty-yaml v1.1.0 // indirect
 	golang.org/x/mod v0.42.0 // indirect
-	golang.org/x/text v0.21.0 // indirect
+	golang.org/x/text v0.41.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
+
+replace golang.org/x/tools v0.30.0 => golang.org/x/tools v0.53.0
