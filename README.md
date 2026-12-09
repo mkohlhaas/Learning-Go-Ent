@@ -41,14 +41,12 @@ ent-learn/
 
 ```mermaid
 erDiagram
-    User ||--o{ Post : "writes (author)"
-    User ||--o{ Comment : "writes (author)"
-    User }o--o{ User : "follows / followers (reflexive M:N)"
-    Post }o--|| Category : "belongs to"
-    Category ||--o{ Post : "contains"
-    Post }o--o{ Tag : "tagged with"
-    Tag }o--o{ Post : "posts"
-    Comment }o--|| Post : "belongs to"
+    User ||--o{ Post : "posts / author"
+    User ||--o{ Comment : "comments / author"
+    User }o--o{ User : "following / followers"
+    Post }o--|| Category : "category / posts"
+    Post }o--o{ Tag : "tags / posts"
+    Comment }o--|| Post : "post"
 
     User {
         int id PK
@@ -89,6 +87,27 @@ erDiagram
         datetime updated_at
     }
 ```
+
+### How to read this diagram
+
+Mermaid lays out `erDiagram` boxes automatically, so visual position (top/bottom) doesn't indicate direction. Read each line **left → right** in the source:
+
+```
+User ||--o{ Post : "posts / author"
+  ↑ left       ↑ right
+  owns edge    references back
+```
+
+- **`LeftEntity -- RightEntity`** = relationship direction from the entity named first to the entity named second.
+- **`"X / Y"`** = edge name `X` defined on the left entity, edge/inverse name `Y` defined on the right entity. A single label means only one side defines an edge name.
+
+**Cardinality markers** (multiplicity):
+
+| Marker | Meaning |
+|---|---|
+| \|\| | exactly one |
+| `o{` | zero or many |
+| `}o` | zero or one (optional) |
 
 
 | # | Concept | Section in `main.go` |
@@ -140,6 +159,8 @@ go run .
 ### Sample Output
 
 ```
+--- 1. SCHEMA & AUTO-MIGRATION ---
+
 === Ent Learning Demo ===
 
 --- 2. CREATE ---

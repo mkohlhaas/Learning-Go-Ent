@@ -1,12 +1,10 @@
 erDiagram
-    User ||--o{ Post : "writes (author)"
-    User ||--o{ Comment : "writes (author)"
-    User }o--o{ User : "follows / followers (reflexive M:N)"
-    Post }o--|| Category : "belongs to"
-    Category ||--o{ Post : "contains"
-    Post }o--o{ Tag : "tagged with"
-    Tag }o--o{ Post : "posts"
-    Comment }o--|| Post : "belongs to"
+    User ||--o{ Post : "posts / author"
+    User ||--o{ Comment : "comments / author"
+    User }o--o{ User : "following / followers"
+    Post }o--|| Category : "category / posts"
+    Post }o--o{ Tag : "tags / posts"
+    Comment }o--|| Post : "post"
 
     User {
         int id PK

@@ -65,7 +65,9 @@ func (User) Hooks() []ent.Hook {
 					// Normalize email to lowercase on create.
 					if val, exists := m.Field("email"); exists {
 						if email, ok := val.(string); ok {
-							m.SetField("email", strings.ToLower(email))
+							if err := m.SetField("email", strings.ToLower(email)); err != nil {
+								return nil, err
+							}
 						}
 					}
 				}

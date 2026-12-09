@@ -17,20 +17,28 @@ import (
 )
 
 func main() {
+	fmt.Println("=== Ent Learning Demo ===")
+	fmt.Println()
+
 	ctx := context.Background()
+
+	fmt.Println("--- 1. SCHEMA & AUTO-MIGRATION ---")
 
 	// 1. Open the database and run auto-migration.
 	client, err := ent.Open("sqlite3", "file:ent-learn.db?_foreign_keys=1")
 	if err != nil {
 		log.Fatalf("failed opening connection: %v", err)
 	}
-	defer client.Close()
+	defer func() {
+		_ = client.Close()
+	}()
 
 	if err := client.Schema.Create(ctx); err != nil {
 		log.Fatalf("failed creating schema resources: %v", err)
 	}
 
-	fmt.Println("=== Ent Learning Demo ===\n")
+	fmt.Println("created database")
+	fmt.Println()
 
 	runCreateDemo(ctx, client)
 	runQueryDemo(ctx, client)
@@ -90,7 +98,7 @@ func runCreateDemo(ctx context.Context, client *ent.Client) {
 		SetViewCount(42).
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
-		SetAuthor(alice).      // M:1 to User
+		SetAuthor(alice).        // M:1 to User
 		SetCategory(categoryGo). // M:1 to Category
 		Save(ctx)
 	if err != nil {
@@ -299,7 +307,9 @@ func runTransactionDemo(ctx context.Context, client *ent.Client) {
 	if err != nil {
 		log.Fatalf("failed starting transaction: %v", err)
 	}
-	defer tx.Rollback() // no-op if Commit already succeeded
+	defer func() {
+		_ = tx.Rollback() // no-op if Commit already succeeded
+	}()
 
 	now := time.Now()
 
