@@ -39,6 +39,8 @@ ent-learn/
 
 ## Entity Relationship Diagram
 
+### Ent Diagram
+
 ```mermaid
 erDiagram
     User ||--o{ Post : "posts / author"
@@ -85,6 +87,88 @@ erDiagram
         string name UK
         datetime created_at
         datetime updated_at
+    }
+```
+
+### Database Diagram (ERD)
+
+`sqlite_sql.ddl` generated with:
+
+```bash
+ent schema ./ent/schema --dialect sqlite3
+```
+
+Then asked Gemini to generate this ERD.
+
+```mermaid
+erDiagram
+    users ||--o{ posts : "writes (post_author)"
+    users ||--o{ comments : "writes (comment_author)"
+    users ||--o{ user_following : "followed_by (user_id)"
+    users ||--o{ user_following : "follows (follower_id)"
+    
+    categories |o--o{ posts : "categorizes (post_category)"
+    
+    posts ||--o{ comments : "has (comment_post)"
+    posts ||--o{ post_tags : "tagged_with (post_id)"
+    
+    tags ||--o{ post_tags : "applied_to (tag_id)"
+
+    users {
+        integer id PK
+        datetime created_at
+        datetime updated_at
+        text name
+        text email UK
+        integer age
+        bool admin
+        datetime deleted_at
+    }
+
+    categories {
+        integer id PK
+        datetime created_at
+        datetime updated_at
+        text name UK
+        text description
+    }
+
+    posts {
+        integer id PK
+        datetime created_at
+        datetime updated_at
+        text title
+        text content
+        bool published
+        integer view_count
+        integer post_author FK
+        integer post_category FK
+    }
+
+    comments {
+        integer id PK
+        datetime created_at
+        datetime updated_at
+        text text
+        integer comment_author FK
+        integer comment_post FK
+    }
+
+    tags {
+        integer id PK
+        datetime created_at
+        datetime updated_at
+        text name UK
+    }
+
+    post_tags {
+        integer post_id PK, FK
+        integer tag_id PK, FK
+    }
+
+    user_following {
+        integer user_id PK, FK
+        integer follower_id PK, FK
     }
 ```
 
@@ -344,7 +428,7 @@ This single builder defines both directions: `QueryFollowing()` and `QueryFollow
 
 ## Extending the Project
 
-1. **Add a new entity** — Create `ent/schema/your_entity.go`, run `ent generate ./ent/schema`
+1. **Add a new entity** — Run `ent new YourEntity` to scaffold `ent/schema/your_entity.go`, then run `ent generate ./ent/schema`
 2. **Add a new field** — Add to `Fields()`, regenerate, run migrations
 3. **Change a relationship** — Edit `Edges()`, regenerate
 4. **Add a privacy rule** — Implement `privacy.QueryRule` or `privacy.MutationRule`, add to `Policy()`
