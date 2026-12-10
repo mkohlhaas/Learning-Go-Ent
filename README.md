@@ -158,14 +158,17 @@ go run .
 
 ### Sample Output
 
-```
---- 1. SCHEMA & AUTO-MIGRATION ---
+Timestamps below are illustrative; they differ on every run.
 
+```
 === Ent Learning Demo ===
+
+--- 1. SCHEMA & AUTO-MIGRATION ---
+created database
 
 --- 2. CREATE ---
 created user: id=1 name=Alice email=alice@example.com admin=false
-  timestamps: created_at=2026-12-09 17:45:08.23001778 +0100 CET m=+0.015453143 updated_at=2026-12-09 17:45:08.23001778 +0100 CET m=+0.015453143
+  timestamps: created_at=<timestamp> updated_at=<timestamp>
 created post: id=1 title=Learning Ent published=true
 
 --- 3. QUERY ---
