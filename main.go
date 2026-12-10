@@ -22,8 +22,6 @@ func main() {
 
 	ctx := context.Background()
 
-	fmt.Println("--- 1. SCHEMA & AUTO-MIGRATION ---")
-
 	// 1. Open the database and run auto-migration.
 	client, err := ent.Open("sqlite3", "file:ent-learn.db?_foreign_keys=1")
 	if err != nil {
@@ -33,13 +31,7 @@ func main() {
 		_ = client.Close()
 	}()
 
-	if err := client.Schema.Create(ctx); err != nil {
-		log.Fatalf("failed creating schema resources: %v", err)
-	}
-
-	fmt.Println("created database")
-	fmt.Println()
-
+	runSchemaDemo(ctx, client)
 	runCreateDemo(ctx, client)
 	runQueryDemo(ctx, client)
 	runEagerLoadingDemo(ctx, client)
@@ -52,6 +44,20 @@ func main() {
 	runPrivacyDemo(ctx, client)
 
 	fmt.Println("\n=== All Ent concepts demonstrated ===")
+}
+
+// ------------------------------------------------------------
+// 1. SCHEMA & AUTO-MIGRATION
+// ------------------------------------------------------------
+func runSchemaDemo(ctx context.Context, client *ent.Client) {
+	fmt.Println("--- 1. SCHEMA & AUTO-MIGRATION ---")
+
+	if err := client.Schema.Create(ctx); err != nil {
+		log.Fatalf("failed creating schema resources: %v", err)
+	}
+
+	fmt.Println("created database")
+	fmt.Println()
 }
 
 // ------------------------------------------------------------
@@ -91,7 +97,7 @@ func runCreateDemo(ctx context.Context, client *ent.Client) {
 	}
 
 	// Create a post with M:1 edges (author, category).
-	post1, err := client.Post.Create().
+	post, err := client.Post.Create().
 		SetTitle("Learning Ent").
 		SetContent("Ent is an entity framework for Go.").
 		SetPublished(true).
@@ -105,7 +111,7 @@ func runCreateDemo(ctx context.Context, client *ent.Client) {
 		log.Fatalf("failed creating post: %v", err)
 	}
 	fmt.Printf("created post: id=%d title=%s published=%v\n",
-		post1.ID, post1.Title, post1.Published)
+		post.ID, post.Title, post.Published)
 
 	// Create a comment linked to the post and author.
 	_, err = client.Comment.Create().
@@ -113,7 +119,7 @@ func runCreateDemo(ctx context.Context, client *ent.Client) {
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
 		SetAuthor(alice). // M:1 to User
-		SetPost(post1).   // M:1 to Post
+		SetPost(post).    // M:1 to Post
 		Save(ctx)
 	if err != nil {
 		log.Fatalf("failed creating comment: %v", err)
@@ -365,6 +371,7 @@ func runAggregationDemo(ctx context.Context, client *ent.Client) {
 		log.Fatal(err)
 	}
 	fmt.Printf("average user age: %.2f\n", avgAges[0])
+	// fmt.Println(avgAges) // [33.0]
 
 	var totalViews []int64
 	err = client.Post.Query().
@@ -374,6 +381,7 @@ func runAggregationDemo(ctx context.Context, client *ent.Client) {
 		log.Fatal(err)
 	}
 	fmt.Printf("total post views: %d\n", totalViews[0])
+	// fmt.Println(totalViews) // [43]
 
 	fmt.Println()
 }
@@ -405,11 +413,39 @@ func runManyToManyDemo(ctx context.Context, client *ent.Client) {
 	}
 
 	// Add tags to the existing post using M:M edges.
-	p, err := client.Post.UpdateOneID(1).
+	//
+	// NOTE: ent's UpdateOne().Save() does NOT populate the returned entity's Edges.
+	// The tags ARE persisted to the join table (proven by the later query below),
+	// but p.Edges.Tags is empty on the value returned by Save(). Reloading the post
+	// with WithTags() is required to see them in memory.
+	//
+	// OLD CODE (prints "0 tag(s): " with no names):
+	// p, err := client.Post.UpdateOneID(1).
+	//     AddTags(tagTutorial, tagGo).
+	//     Save(ctx)
+	// if err != nil {
+	//     log.Fatalf("failed adding tags to post: %v", err)
+	// }
+	// fmt.Printf("post '%s' now has %d tag(s): ", p.Title, len(p.Edges.Tags))
+	// for _, t := range p.Edges.Tags {
+	//     fmt.Printf("%s ", t.Name)
+	// }
+	// fmt.Println()
+
+	// FIX: persist the tags, then reload the post with WithTags() so Edges.Tags is populated.
+	_, err = client.Post.UpdateOneID(1).
 		AddTags(tagTutorial, tagGo).
 		Save(ctx)
 	if err != nil {
 		log.Fatalf("failed adding tags to post: %v", err)
+	}
+
+	p, err := client.Post.Query().
+		Where(post.ID(1)).
+		WithTags().
+		Only(ctx)
+	if err != nil {
+		log.Fatalf("failed querying post with tags: %v", err)
 	}
 	fmt.Printf("post '%s' now has %d tag(s): ", p.Title, len(p.Edges.Tags))
 	for _, t := range p.Edges.Tags {
@@ -527,6 +563,11 @@ func runPrivacyDemo(ctx context.Context, client *ent.Client) {
 	_ = admin
 
 	// The MutationPolicy on User denies changes to the admin field.
+	//
+	// KEY POINT: the rule inspects what you are CHANGING, not what the record
+	// currently is. Updating any other field (name, age, email, ...) on a user
+	// with admin = true is fine — as long as you omit SetAdmin(...), the policy
+	// lets it through regardless of whether admin is true or false.
 	// Attempting to update the admin flag will fail:
 	_, err = client.User.UpdateOneID(admin.ID).
 		SetAdmin(false).

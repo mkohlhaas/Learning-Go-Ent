@@ -200,7 +200,7 @@ average user age: 33.00
 total post views: 43
 
 --- 9. MANY-TO-MANY (Post <-> Tag) ---
-post 'Learning Ent' now has 0 tag(s): 
+post 'Learning Ent' now has 2 tag(s): tutorial golang 
 posts tagged 'tutorial': 1
 tags on post id=1: 2
 
